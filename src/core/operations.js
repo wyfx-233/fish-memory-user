@@ -2,6 +2,13 @@ import { clone, invariant, plainText, uid, limitText } from './util.js';
 import { assertNoPendingProtectedReferences } from './views.js';
 import { createEntry, assertOriginalPreserved, entryText, entryScope, normalizeScopeId, scopeSummary, canCompactEntry, entryTier, GLOBAL_SCOPE } from './state.js';
 
+/** Dated actions ("10月5日上午…") or explicit action narration do not belong in a
+ *  person entry; they belong to an event record. */
+const EVENT_TIME = /(?:d{1,2}s*月s*d{1,2}s*[日号])|(?:d{1,2}:d{2})|(?:当天(?:上午|下午|傍晚|晚上))|(?:次日|翌日)/;
+function looksLikeEvent(text) {
+    return EVENT_TIME.test(String(text ?? ''));
+}
+
 // Navigation sources, not a claim that every retained fact is supported by every
 // source. Keep both the early origin and recent changes without endless growth.
 function retainEvidence(entry, current, inherited = []) {
@@ -85,6 +92,10 @@ export function applyMaintenance(data, result, { allowedEvidence = [], maxChars 
             for (const change of op.segments) {
                 const segment = e.segments.find(s => s.id === change.id);
                 invariant(segment?.writable, '禁止覆盖受保护片段');
+                // A person entry holds stable facts; a dated action belongs in an event.
+                if (e.kind === 'npc' && change.text !== segment.text && looksLikeEvent(change.text)) {
+                    throw new Error(`人物条目「${e.title ?? e.id}」的正文里出现了具体日期或"谁做了什么"的经过，那属于事件条目。请把这段经过写成 event，npc 正文只保留外貌、服饰、性格、能力、关系与当前状态`);
+                }
                 // An unchanged legacy segment may already exceed today's rule.
                 // Only newly written text must satisfy the current length limit.
                 if (change.text !== segment.text) segment.text = plainText(change.text, '动态正文', maxChars[e.id] ?? 100000);

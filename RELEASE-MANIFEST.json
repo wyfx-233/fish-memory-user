@@ -122,8 +122,8 @@
     },
     {
       "path": "src/agents/prompts.js",
-      "bytes": 19448,
-      "sha256": "9b939e762be788dd9187e4ff68f96838920b11a31f1fbf2f78633bb6cc72471f"
+      "bytes": 20353,
+      "sha256": "c3ba4ed3480cf10d261cab3efa3cefa4d62b2724d57b034e056ac7cc62c76387"
     },
     {
       "path": "src/agents/requests.js",
@@ -167,8 +167,8 @@
     },
     {
       "path": "src/core/operations.js",
-      "bytes": 14048,
-      "sha256": "177eea22e307f9b2521b60683ac0e5354fe5c111a3326853037c233ad79fc5b9"
+      "bytes": 14902,
+      "sha256": "2845ba53252a80580115ce53798ff1a21ee17fbce6f5b0f7990f9aec367e5912"
     },
     {
       "path": "src/core/source-book.js",
