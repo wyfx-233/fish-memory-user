@@ -167,8 +167,8 @@
     },
     {
       "path": "src/core/operations.js",
-      "bytes": 13614,
-      "sha256": "b25f5c245929ebae2258bbc73741a541f4032dea8e89963453a99c5ca40b7131"
+      "bytes": 14048,
+      "sha256": "177eea22e307f9b2521b60683ac0e5354fe5c111a3326853037c233ad79fc5b9"
     },
     {
       "path": "src/core/source-book.js",

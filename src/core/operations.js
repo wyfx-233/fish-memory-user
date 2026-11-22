@@ -76,8 +76,9 @@ export function applyMaintenance(data, result, { allowedEvidence = [], maxChars 
             }
         } else if (op.type === 'update') {
             const e = next.entries[op.id];
-            invariant(e && entryScope(e) === scopeId, '后置不能跨范围修改资料');
-            invariant(e?.enabled && e.segments.some(s => s.writable), '后置不能读写锁定或禁用条目');
+            invariant(e, `update 指向的条目不存在：${op.id}。只能修改本批 entries 里列出的条目`);
+            invariant(entryScope(e) === scopeId, `不能跨范围修改资料：条目「${e.title ?? op.id}」属于其他范围，本批只能改 scopeId=${scopeId} 的条目`);
+            invariant(e?.enabled && e.segments.some(s => s.writable), `不能读写锁定或禁用条目：「${e?.title ?? op.id}」是受保护或已关闭的`);
             invariant(op.expectedVersion === e.version, '条目已变化，请重新维护');
             invariant(op.evidence?.length > 0, '更新事实需要剧情依据');
             invariant(Array.isArray(op.segments) && op.segments.length > 0, '更新必须指定可写片段');
@@ -95,8 +96,9 @@ export function applyMaintenance(data, result, { allowedEvidence = [], maxChars 
             touched.add(e.id);
         } else if (op.type === 'promote') {
             const e = next.entries[op.id];
-            invariant(e && entryScope(e) === scopeId, '后置不能跨范围修改资料');
-            invariant(e?.kind === 'npc' && e.enabled && e.segments.some(s => s.writable), '仅可晋升可维护 NPC');
+            invariant(e, `promote 指向的条目不存在：${op.id}`);
+            invariant(entryScope(e) === scopeId, `不能跨范围修改资料：条目「${e.title ?? op.id}」属于其他范围`);
+            invariant(e?.kind === 'npc' && e.enabled && e.segments.some(s => s.writable), `仅可晋升本批目录里可维护的 NPC 条目：「${e?.title ?? op.id}」不是`);
             invariant(op.evidence?.length > 0, '晋升需要持续关系或独立维护价值的依据');
             e.important = true;
             retainEvidence(e, evidence(op.evidence));
