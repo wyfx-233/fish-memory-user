@@ -16,9 +16,16 @@ function dataProperty(object, key) {
     invariant(field && Object.hasOwn(field, 'value'), '存档包含无效属性或访问器');
     return field.value;
 }
-function record(value) {
-    invariant(value && typeof value === 'object' && !Array.isArray(value)
-        && [Object.prototype, null].includes(Object.getPrototypeOf(value)), '存档只能包含普通数据对象');
+function record(value, path = '') {
+    const proto = value && typeof value === 'object' && !Array.isArray(value) ? Object.getPrototypeOf(value) : undefined;
+    // Accept a plain object from another realm (an iframe's Object.prototype has
+    // its own chain); Date, Map, Set and class instances still fail here.
+    const plain = proto === null || (proto && Object.getPrototypeOf(proto) === null && proto.constructor?.name === 'Object');
+    if (!plain) {
+        const kind = value === null ? 'null' : Array.isArray(value) ? 'array'
+            : typeof value !== 'object' ? typeof value : (value.constructor?.name || 'object');
+        throw new Error(`存档只能包含普通数据对象${path ? `：${path} 是 ${kind}` : `（${kind}）`}`);
+    }
     return value;
 }
 function header(value) {
@@ -93,8 +100,8 @@ function poolTree(value) {
         pool.push(node); metrics.push(metric); indexByNode.set(signature, index);
         return index;
     };
-    const visit = (item, depth = 1) => {
-        invariant(depth <= MAX_DEPTH, '存档嵌套深度超过上限');
+    const visit = (item, depth = 1, path = '') => {
+        invariant(depth <= MAX_DEPTH, `存档嵌套深度超过上限${path ? `：${path}` : ''}`);
         if (item === undefined) return intern(['u']);
         if (Object.is(item, -0)) return intern(['z']);
         if (item === null || typeof item !== 'object') { primitiveMetric(item); return intern(item); }
@@ -104,16 +111,16 @@ function poolTree(value) {
         const refs = [];
         if (Array.isArray(item)) {
             denseArray(item);
-            for (let i = 0; i < item.length; i++) refs.push(visit(dataProperty(item, String(i)), depth + 1));
+            for (let i = 0; i < item.length; i++) refs.push(visit(dataProperty(item, String(i)), depth + 1, `${path}[${i}]`));
         } else {
-            record(item);
+            record(item, path);
             const descriptors = Object.getOwnPropertyDescriptors(item);
             invariant(!Object.getOwnPropertySymbols(item).some(key => Object.getOwnPropertyDescriptor(item, key)?.enumerable), '存档不支持 Symbol 字段');
             for (const key of Object.keys(descriptors)) {
                 const field = descriptors[key];
                 if (!field.enumerable) continue;
                 invariant(Object.hasOwn(field, 'value'), '存档不能包含访问器属性');
-                refs.push(intern(key), visit(field.value, depth + 1));
+                refs.push(intern(key), visit(field.value, depth + 1, `${path}.${key}`));
             }
         }
         const index = intern([Array.isArray(item) ? 'a' : Object.getPrototypeOf(item) === null ? 'd' : 'o', refs]);

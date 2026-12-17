@@ -182,8 +182,8 @@
     },
     {
       "path": "src/core/storage-codec.js",
-      "bytes": 9544,
-      "sha256": "9201f49a7ed61f7a4a79a9e64298548afccfd1ca158c573b16b7f54f1b4ac7f3"
+      "bytes": 10170,
+      "sha256": "03eba1c7b42e73c838f6db0c68d130b47572d2429db267fc4d22c1ddc228f546"
     },
     {
       "path": "src/core/store.js",
